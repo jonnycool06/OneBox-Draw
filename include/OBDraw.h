@@ -1,8 +1,6 @@
 #ifndef OBDraw_h
 #define OBDraw_h
 
-#include <TFT_eSPI.h>
-
 //class OBDraw
 //{
   //public:
@@ -17,12 +15,13 @@
       void switchRotaryLabel(int _x, int _y, const char* label, bool box);
       class switchRotary2{
         public:
-          switchRotary2();
-          void init(int _x, int _y, int *_val, int *_a, const char **_label, bool _box);
+          switchRotary2(int _x, int _y);
+          void init(int *_val, int *_a, const char **_label, bool _box);
           void run();
           void draw();
           void drawLabel();
           void test(int x, int y, int z);
+          void updateCoor(int _x, int _y);
         private:
           int x;
           int y;
@@ -31,7 +30,23 @@
           int *a;
           int aOld;
           const char **label;
-          const char **labelOld;
+          bool box;
+      };
+      class switchRotary3{
+        public:
+          switchRotary3(int _x, int _y,int* _val,int* _vals,int* _angles,const char **_label, bool _box);
+          void init();
+          void run();
+          void draw(int draw);
+          void drawLabel();
+        private:
+          int x;
+          int y;
+          int* val;
+          int valOld;
+          int* vals;
+          int* angles;
+          const char **label;
           bool box;
       };
       /*void switchRotaryInit2(int x, int y, int *_val, int *_a[], const char* label[], bool box);
@@ -56,7 +71,8 @@
         abOhSwL(int _x, int _y, const char* _label, const char* _label2, const char* _msg, int _btnColour, int _msgType, bool _bracket);
         void init(int *_val, int *_msgVal);
         void run();
-        void draw();
+        void drawBtn();
+        void drawMsg();
       private:
         int x;
         int y;
@@ -148,6 +164,18 @@
         int valOld;
         bool bracket;
     };
+    class bgOhPbM{
+      public:
+        bgOhPbM(int _x, int _y, int *_val, int *_warnVal, const char** _labels, const char** _warnLabel, int warnType);
+        void init();
+        void run();
+        void draw();
+        void drawWarn();
+      private:
+        int x, y, valOld, warnValOld, warn, warnType;
+        int* val, *warnVal;
+        const char** labels, **warnLabel;
+    };
     void abEcamPbInit(int _x, int _y, const char* label, int *_a, const char* ni, const char* n,const char* i, const char* ii, const char* iii, const char* iv, const char* v, const char* vi, const char* vii, const char* viii, const char* ix, const char* x);
       void abEcamPb(int _x, int _y, int *_a, int *_aOld, const char* ni, const char* n, const char* i, const char* ii, const char* iii, const char* iv, const char* v, const char* vi, const char* vii, const char* viii, const char* ix, const char* x);
       void abEcamPbDraw(int _x, int _y, int *_a, const char* label);
@@ -165,8 +193,21 @@
         int *val;
         int valOld;
     };
-
-      void abEfisPbInit(int _x, int _y, const char* label, int *_a, const char* n,const char* i, const char* ii, const char* iii, const char* iv, const char* v);
+    class abEfisPb2{
+      public:
+        abEfisPb2(int _x,int _y,const char* _label, int *_val);
+        void init();
+        void run();
+      private:
+        int x;
+        int y;
+        const char* label;
+        int *val;
+        int valOld;
+        const char* labelName[6] = {"","CSTR","WPT","VORD","NDB","ARPT"};
+        void draw();
+    };
+    void abEfisPbInit(int _x, int _y, const char* label, int *_a, const char* n,const char* i, const char* ii, const char* iii, const char* iv, const char* v);
       void abEfisPb(int _x, int _y, int *_a, int *_aOld, const char* n, const char* i, const char* ii, const char* iii, const char* iv, const char* v);
       void abEfisPbDraw(int _x, int _y, int *_a, const char* label);
     void rndBtnLAInit(int x, int y, bool bracket, int _a, const char* _label1, const char* _label2);
@@ -177,6 +218,20 @@
       void rndBtnLTDraw(int x, int y, int a);
     void rndMBtnL(int x, int y, const char* label);
       void rndMBtnL(int x, int y, bool pressed);
+    class rndBtnL{
+      public:
+        rndBtnL(int _x, int _y, bool _onoff, int _offColour, int _onColour, int _values[]);
+        void init(int *value);
+        void run();
+        void draw();
+      private:
+        int x;
+        int y;
+        bool onoff;
+        int onColour;
+        int offColour;
+        int *values;
+    };
     class rndMBtnS{
       public:
         rndMBtnS(int _x, int _y, const char* _label);
@@ -265,7 +320,7 @@
     class abFmaModes{
       public:
         abFmaModes(int _x, int _y);
-        void init(int *_latMode, int *_latModeArmed, int *_vertMode, int*_vertModeArmed, int *_vs, int *_fmaCruiseAltMode, int *_spdMode, int *_spdMsg, int *_flexTemp, int *_abVal, int *_exped);
+        void init(int *_latMode, int *_latModeArmed, int *_vertMode, int*_vertModeArmed, int *_vs, int *_fmaCruiseAltMode, int *_spdMode, int *_spdMach, int *_spdMsg, int *_flexTemp, int *_abVal, int *_exped);
         void run();
         void drawLatMode();
         void drawLatVert(int drawMode);
@@ -286,6 +341,7 @@
         bool latBoxDrawOld;
         bool spdBoxDraw;
         bool spdBoxDrawOld;
+        bool combDispActive;
       private:
         int x;
         int y;
@@ -301,7 +357,6 @@
         bool spdDispSecond;
         bool vertDispSecond;
         bool latDispSecond;
-        bool combDispActive;
         String latMain;
         String vertMain;
         String spdMain;
@@ -329,12 +384,38 @@
         int spdModeOld;
         int *spdMsg;
         int spdMsgOld;
+        int *spdMach;
         int *abVal;
         int abValOld;
         int *flexTemp;
         int *vs;
         int *fmaCruiseAltMode;
         int *exped;
+    };
+    class efisBaroA380{
+      public:
+        efisBaroA380(int _x, int _y);
+        void init(int* _std, int* _unit, float* _standby, int* _qnhHpa, float* _qnhHg);
+        void init(int* _std, int* _unit, int* _qnhHpa, float* _qnhHg);
+        void run();
+        void drawLabel();
+        void drawVal();
+        void drawStandby();
+        void drawUnit();
+      private:
+        int x = 0;
+        int y = 0;
+        int type = 0;
+        int* std;
+        int stdOld = 1;
+        int* unit;
+        int unitOld = 0;
+        float* standby;
+        float standbyOld = 0;
+        int* qnhHpa;
+        int qnhHpaOld = 1013;
+        float* qnhHg;
+        float qnhHgOld = 29.92;
     };
     void abFcuSpdInit(int x, int y, float *val, int *label, int *_mgd);
       void abFcuSpd(int x, int y, float *val, int *label, int *_mgd);
@@ -367,12 +448,29 @@
       void radioFreqLabel(int x, int y, const char* label, const char* labelOld);
       void radioFreqAc(int x, int y, float ac, float acOld);
       void radioFreqSb(int x, int y, float sb, float sbOld);
+    class radioFreqAb{
+      public:
+        radioFreqAb(int _x, int _y);
+        void init(float* _active, float* _standby, const char* _label);
+        void run();
+        void draw(int freq);
+        void drawLabel();
+      private:
+        int x;
+        int y;
+        const char* label;
+        const char* labelOld = "";
+        float* freqActive;
+        float freqActiveOld;
+        float* freqStandby;
+        float freqStandbyOld;
+    };
   class rSwM{
   public:
     rSwM(int _x, int _y, const char* _label, const char* _opt1, const char* _opt2, bool _bracket);
     rSwM(int _x, int _y, const char* _label, const char* _opt1, const char* _opt2, const char* _opt3, bool _bracket);
     void init(int *_val);
-    void run(int *_val);
+    void run();
     void draw();
   private:
     int x;
@@ -382,7 +480,7 @@
     const char* opt2;
     const char* opt3 = "";
     bool bracket;
-    int val;
+    int *val;
     int valOld;
     int options;
   };
@@ -390,12 +488,14 @@
     public:
       rSwDM(int _x, int _y, const char* _label, const char* _opt1, const char* _opt2, bool _bracket);
       rSwDM(int _x, int _y, const char* _label, const char* _opt1, const char* _opt2, const char* _opt3, bool _bracket);
-      void init(int *_val, int *_val2);
-      void run(int *_val, int *_val2);
-      void draw(int *_val, int *_val2);
+      void init(int *_val1, int *_val2);
+      void run();
+      void draw();
     private:
       int x;
       int y;
+      int *val1;
+      int *val2;
       const char* label;
       const char* opt1;
       const char* opt2;
@@ -407,15 +507,14 @@
   };
   class abEngIgnit{
     public:
-      abEngIgnit(int _x, int _y);
-      void initD(int *_ignit, int *_eng[4], int *_rng[4]); 
+      abEngIgnit(int _x, int _y,int *_ignit, int *_eng[4], int *_rng[4]);
+      void initD(); 
       //non updating void initD(int *_ignit, int _eng[4], int *_rng); //red boot loop (int *_ignit, int *_eng[4], int *_rng); (2)(int *_ignit, int _eng[4], int *_rng); 
       void runD();
       void drawD(int draw);
-      void initQ(int *_ignit, int *_eng[4], int *_rng[4]);
+      void initQ();
       void runQ();
       void drawQ(int draw);
-      switchRotary2 engIgnitRot;
     private:
       int x;
       int y;
@@ -432,9 +531,9 @@
       int colours[4] = {TFT_WHITE,TFT_WHITE,TFT_BLACK,TFT_BLACK};
       int rngColour[4] = {TFT_WHITE,TFT_GREEN,TFT_BLACK,TFT_BLACK};
       int swAngles[3] = {315,0,45};
-      int swAnglesOld[3];
       const char *swLabel[3] = {"CRNK","NORM","IGNIT"};
       const char *engNum[4] = {"1","2","3","4"};
+      switchRotary2 engIgnitRot{x+50,y+15};
   };
   void rSwMWInit(int x, int y, const char **label, const char **label2, bool bracket);
     void rSwMWDraw(int x, int y, const char **label, int *value, int *values, int *colours);
@@ -449,6 +548,7 @@
       String welcomeMsg1;
       String welcomeMsg2;
   };
+  void testDot(int x, int y, int colour);
   //private:
   
 //};
