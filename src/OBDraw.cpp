@@ -1,4 +1,6 @@
 #include "drawDeps.h"
+#include "enums.h"
+#include "aircraftTypes.h"
 
 int _callButtonTimer;
 int _callButtonTimerPull = 1;
@@ -9,6 +11,16 @@ int _nullInt;
 int _nullFloat;
 int _nullBool;
 int warnTime;
+
+int boeingBtnColour;
+int boeingLtColour;
+int boeingAcntColour;
+int boeingOffColour;
+
+int obButtonColour;
+int obLightColour;
+int obAccentColour;
+int obOffColour;
 
 //OBDraw(){
 //}
@@ -21,6 +33,15 @@ void drawLoop(){
 }
 
 //UTILITIES
+
+  void labelMDraw(int x, int y, const char* label, bool box, int colour){
+    disp.setTextDatum(1);disp.setTextColor(colour);
+    if(box){
+      disp.drawRect(x-29,y-4,58,24,TFT_WHITE);
+    }
+    disp.drawString(label,x,y,2);
+  }
+
   void knobInd(int _a,int _b,int _x, int _y){ //a=1left/2right, b=1 inside/2 outside/3 press/4 longpress, c=x, d=y
     switch(_a){
       case 1:
@@ -137,9 +158,26 @@ void drawLoop(){
     disp.drawString(label,_x,_y+30,2);
   }
 
+  switchRotary2::switchRotary2(int _x, int _y, int *_val, int *_a, const char **_label, bool _box){
+    x = _x;
+    y = _y;
+    val = _val;
+    a = _a;
+    label = _label;
+    box = _box;
+  }
+
   switchRotary2::switchRotary2(int _x, int _y){
     x = _x;
     y = _y;
+  }
+  
+  void switchRotary2::init(){ //int *_a, const char *_label, bool _box
+    draw();
+    drawLabel();
+    if(box){
+      disp.drawRect(x-23,y+22,46,18,TFT_WHITE);
+    }
   }
 
   void switchRotary2::init(int *_val, int _a[], const char **_label, bool _box){ //int *_a, const char *_label, bool _box
@@ -192,25 +230,51 @@ void drawLoop(){
     Serial.println(z);
   }
 
-  switchRotary3::switchRotary3(int _x, int _y,int* _val,int* _vals,int* _angles,const char **_label, bool _box){
+  switchRotary3L::switchRotary3L(int _x, int _y,int* _val,const char* _mainLabel,int* _vals,int* _angles,const char **_label, bool _box){
     x = _x;
     y = _y;
     val = _val;
+    mainLabel = _mainLabel;
     vals = _vals;
     angles = _angles;
     label = _label;
     box = _box;
   }
 
-  void switchRotary3::init(){
+  void switchRotary3L::init(){
     draw(1);
+    drawMainLabel();
+    drawLabel();
     valOld = *val;
     if(box){
       disp.drawRect(x-20,y+22,40,16,TFT_WHITE);
     }
   }
+  
+  void switchRotary3L::init(int _x, int _y,int* _val,const char* _mainLabel,int* _vals,int* _angles,const char **_label, bool _box){
+    x = _x;
+    y = _y;
+    val = _val;
+    mainLabel = _mainLabel;
+    vals = _vals;
+    angles = _angles;
+    label = _label;
+    box = _box;
+    draw(1);
+    drawMainLabel();
+    drawLabel();
+    valOld = *val;
+    if(box){
+      disp.drawRect(x-20,y+22,40,16,TFT_WHITE);
+    }
+  }
+  
+  void switchRotary3L::updateCoor(int x, int y){
+    x = this->x;
+    y = this->y;
+  }
 
-  void switchRotary3::run(){
+  void switchRotary3L::run(){
     if(valOld != *val){
       draw(0);
       draw(1);
@@ -219,7 +283,7 @@ void drawLoop(){
     }
   }
 
-  void switchRotary3::draw(int draw){
+  void switchRotary3L::draw(int draw){
     int colour;
     int angle;
     if(draw == 0){
@@ -230,21 +294,115 @@ void drawLoop(){
       angle = *val;
     }
     disp.setPivot(x,y);
-    switchSprite2.createSprite(30,30);
-      switchSprite2.setPivot(15,15);
-    switchSprite2.fillCircle(15,20,1,colour);
-      switchSprite2.drawLine(11,22,11,8,colour);
-      switchSprite2.drawLine(19,22,19,8,colour);
-    switchSprite2.pushRotated(angles[angle] - 180,TFT_TRANSPARENT);
-    disp.drawCircle(x,y,10,TFT_WHITE);
+    rotarySpriteL.createSprite(30,30);
+      rotarySpriteL.setPivot(15,15);
+    rotarySpriteL.fillSmoothCircle(15,24,2,colour);
+      rotarySpriteL.drawLine(8,4,8,26,colour);
+      //rotarySpriteL.drawLine(9,3,9,27,colour);
+      //rotarySpriteL.drawLine(21,1,21,29,colour);
+      rotarySpriteL.drawLine(22,2,22,28,colour);
+    rotarySpriteL.pushRotated(angles[angle] - 180,TFT_TRANSPARENT);
+    disp.drawCircle(x,y,15,colour);
   }
 
-  void switchRotary3::drawLabel(){
+  void switchRotary3L::drawLabel(){
     disp.setTextDatum(1);disp.setFreeFont(A1); //set black and erase old text
     disp.setTextColor(TFT_BLACK);
     disp.drawString(label[valOld],x,y+26);
     disp.setTextColor(TFT_WHITE); //set white and draw new text
     disp.drawString(label[*val],x,y+26);
+  }
+
+  void switchRotary3L::drawMainLabel(){
+    disp.setTextDatum(1); //set black and erase old text
+    disp.setTextColor(TFT_WHITE); //set white and draw new text
+    disp.drawString(mainLabel,x,y-34,2);
+  }
+
+  switchRotary3M::switchRotary3M(int _x, int _y,int* _val,const char* _mainLabel,int* _vals,int* _angles,const char **_label, bool _box){
+    x = _x;
+    y = _y;
+    val = _val;
+    vals = _vals;
+    mainLabel = _mainLabel;
+    angles = _angles;
+    label = _label;
+    box = _box;
+  }
+
+  void switchRotary3M::init(){
+    draw(1);
+    drawMainLabel();
+    drawLabel();
+    valOld = *val;
+    if(box){
+      disp.drawRect(x-20,y+22,40,16,TFT_WHITE);
+    }
+  }
+  
+  void switchRotary3M::init(int _x, int _y,int* _val,const char* _mainLabel,int* _vals,int* _angles,const char **_label, bool _box){
+    x = _x;
+    y = _y;
+    val = _val;
+    vals = _vals;
+    mainLabel = _mainLabel;
+    angles = _angles;
+    label = _label;
+    box = _box;
+    draw(1);
+    drawLabel();
+    valOld = *val;
+    if(box){
+      disp.drawRect(x-20,y+22,40,16,TFT_WHITE);
+    }
+  }
+
+  void switchRotary3M::updateCoor(int x, int y){
+    x = this->x;
+    y = this->y;
+  }
+
+  void switchRotary3M::run(){
+    if(valOld != *val){
+      draw(0);
+      draw(1);
+      drawLabel();
+      valOld = *val;
+    }
+  }
+
+  void switchRotary3M::draw(int draw){
+    int colour;
+    int angle;
+    if(draw == 0){
+      colour = TFT_BLACK;
+      angle = valOld;
+    } else {
+      colour = OL_GREY;
+      angle = *val;
+    }
+    disp.setPivot(x,y);
+    rotarySpriteM.createSprite(30,30);
+      rotarySpriteM.setPivot(15,15);
+    rotarySpriteM.drawPixel(15,22,TFT_WHITE);
+      rotarySpriteM.drawLine(11,23,11,7,colour);
+      rotarySpriteM.drawLine(19,23,19,7,colour);
+    rotarySpriteM.pushRotated(angles[angle] - 180,TFT_TRANSPARENT);
+    disp.drawCircle(x,y,10,TFT_WHITE);
+  }
+
+  void switchRotary3M::drawLabel(){
+    disp.setTextDatum(1);disp.setFreeFont(A1); //set black and erase old text
+    disp.setTextColor(TFT_BLACK);
+    disp.drawString(label[valOld],x,y+26);
+    disp.setTextColor(TFT_WHITE); //set white and draw new text
+    disp.drawString(label[*val],x,y+26);
+  }
+
+  void switchRotary3M::drawMainLabel(){
+    disp.setTextDatum(1); //set black and erase old text
+    disp.setTextColor(TFT_WHITE); //set white and draw new text
+    disp.drawString(mainLabel,x,y-30,2);
   }
 
   void switchRotarySInit(int _x, int _y, int *_a){
@@ -283,6 +441,38 @@ void drawLoop(){
     int val = *_a;
     disp.drawSmoothArc(_x,_y,12,9,0,360,COLOUR_GREY,TFT_BLACK,false);
     disp.drawSmoothArc(_x, _y, 12, 9, 40, val, TFT_WHITE, TFT_BLACK, true);
+  }
+
+  knob::knob(int x,int y,int *angle){
+    this->x = x;
+    this->y = y;
+    this->angle = angle;
+  }
+
+  void knob::init(){
+    potDraw(x,y,angle);
+    disp.drawSmoothCircle(x,y,15,TFT_WHITE, TFT_BLACK);
+  }
+
+  void knob::init(int x,int y,int *angle){
+    this->x = x;
+    this->y = y;
+    this->angle = angle;
+    potDraw(x,y,angle);
+    disp.drawSmoothCircle(x,y,15,TFT_WHITE, TFT_BLACK);
+  }
+
+  void knob::run(){
+    if(angleOld != *angle){
+      potDraw(x,y,angle);
+      angleOld = *angle;
+    }
+  }
+
+  void knob::draw(){
+    int val = *angle;
+    disp.drawSmoothArc(x,y,12,9,0,360,COLOUR_GREY,TFT_BLACK,false);
+    disp.drawSmoothArc(x,y,12,9,40,val,obAccentColour,TFT_BLACK,true);
   }
 
   void drawTouchBracket(int a, int b, int c, int d,int e){
@@ -384,6 +574,88 @@ void drawLoop(){
     disp.fillRect(120,21,80,2,TFT_BLACK);
   }
 
+  modeSwipe::modeSwipe(int* mode){
+    mode = this->mode;
+  }
+
+  void modeSwipe::updatePageVar(int* pageVal){
+    page = pageVal;
+  }
+
+  void modeSwipe::updatePageActive(bool pageActive){
+    pageActive = this->pageActive;
+  }
+
+  void modeSwipe::run(){
+    static int modeTimer;
+    if(modeOld != *mode){
+      modeTimer = _currentMillis;
+      draw();
+      pageDraw();
+      modeOld = *mode;
+    }
+    if(pageActive){
+      if(pageOld != *page){
+        pageDraw();
+        pageOld = *page;
+      }
+    }
+    if(_currentMillis - modeTimer > 2000 && _currentMillis - modeTimer < 2010){
+      modeSwiperClear();
+    }
+  }
+
+  void modeSwipe::pageDraw(){
+    switch(*page){
+    case -1:
+      disp.fillRect(122,21,36,1,TFT_BLACK);
+      disp.fillRect(162,21,36,1,TFT_BLACK);
+    break;
+      case 0:
+        disp.fillRect(122,21,36,1,TFT_WHITE);
+        disp.fillRect(162,21,36,1,TFT_BLACK);
+      break;
+      case 1:
+        disp.fillRect(122,21,36,1,TFT_BLACK);
+        disp.fillRect(162,21,36,1,TFT_WHITE);
+      break;
+      default:
+        disp.fillRect(122,21,36,1,TFT_RED);
+        disp.fillRect(162,21,36,1,TFT_RED);
+      break;
+    }
+  }
+
+  void modeSwipe::draw(){
+    //_modeSwipe->fillRoundRect(13,0,60,10,5,TFT_BLACK);
+    //_modeSwipe->drawRoundRect(13,0,60,20,5,TFT_WHITE);
+    disp.fillRoundRect(55,235,210,10,5,TFT_BLACK);
+    disp.drawRoundRect(55,235,210,10,5,TFT_DARKGREY);
+    switch(*mode){
+      case 1:
+        disp.fillRect(65,239,30,10,TFT_DARKGREY);
+      break;
+      case 2:
+        disp.fillRect(105,239,30,10,TFT_DARKGREY);
+      break;
+      case 3:
+        disp.fillRect(145,239,30,10,TFT_DARKGREY);
+      break;
+      case 4:
+        disp.fillRect(185,239,30,10,TFT_DARKGREY);
+      break;
+      case 5:
+      disp.fillRect(225,239,30,10,TFT_DARKGREY);
+      break;
+      default:
+      break;
+    }
+  }
+
+  void modeSwipe::clear(){
+
+  }
+
 //AIRBUS OVERHEAD SWITCH LARGE
 
   /*AIRBUS OVERHEAD BUTTON SWITCH LARGE
@@ -403,9 +675,32 @@ void drawLoop(){
     msgType = _msgType;
   }
 
+  abOhSwL::abOhSwL(int _x, int _y, int *_val,const char* _label, const char* _label2, int *_msgVal, const char* _msg, int _btnColour, int _msgType, bool _bracket){ //msgType 0 = green 1 = orange, btncolour 0 = white 1 = blue
+    x = _x;
+    y = _y;
+    val = _val;
+    msgVal = _msgVal;
+    label = _label;
+    label2 = _label2;
+    msg = _msg;
+    bracket = _bracket;
+    btnColour = _btnColour;
+    msgType = _msgType;
+  }
+
   void abOhSwL::init(int *_val, int *_msgVal){
     val = _val;
     msgVal = _msgVal;
+    disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
+    disp.drawString(label,x+27,y+73,2);
+    if(bracket == true){
+      drawTouchBracket(x-5,y-5,65,80,15);
+    }
+    drawBtn();
+    drawMsg();
+  }
+  
+  void abOhSwL::init(){
     disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
     disp.drawString(label,x+27,y+73,2);
     if(bracket == true){
@@ -818,25 +1113,36 @@ void abPbM::draw(){
     label = _label;
   } 
 
-  void abPbS::init(int *_val){
-    val = *_val;
+  void abPbS::init(int x, int y, const char* label, int *val){
+    this->x = x;
+    this->y = y;
+    this->label = label;
+    this->val = val;
     disp.fillRoundRect(x,y,40,32,2,BUTTON_GREY);
     disp.setFreeFont(FF17);disp.setTextColor(TFT_WHITE);disp.setTextDatum(1);
     disp.setFreeFont(A1);
     disp.drawString(label,x+20,y+16);
-    draw(val);
+    draw();
   }
 
-  void abPbS::run(int *_val){
-    val = *_val;
-    if(valOld != *_val){
-      draw(val);
-      valOld = *_val;
+  void abPbS::init(int *_val){
+    val = _val;
+    disp.fillRoundRect(x,y,40,32,2,BUTTON_GREY);
+    disp.setFreeFont(FF17);disp.setTextColor(TFT_WHITE);disp.setTextDatum(1);
+    disp.setFreeFont(A1);
+    disp.drawString(label,x+20,y+16);
+    draw();
+  }
+
+  void abPbS::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
     }
   }
 
-  void abPbS::draw(int _val){
-    switch(_val){
+  void abPbS::draw(){
+    switch(*val){
       case 0:
         disp.fillRect(x+5,y+4,30,2,TFT_BLACK);
         disp.fillRect(x+5,y+8,30,2,TFT_BLACK);
@@ -852,11 +1158,74 @@ void abPbM::draw(){
     }
   }
 
-  bgOhPbM::bgOhPbM(int _x, int _y, int *_val, int *_warnVal, const char** _labels, const char** _warnLabel, int _warnType){
+    bgMcp787PbM::bgMcp787PbM(int _x, int _y, int *_val, const char* _label){
+      x = _x;
+      y = _y;
+      val = _val;
+      label = _label;
+    }
+
+    void bgMcp787PbM::init(){
+      draw();
+    }
+
+    void bgMcp787PbM::run(){
+      if(valOld != *val){
+        draw();
+        valOld = *val;
+      }
+    }
+
+    void bgMcp787PbM::draw(){
+      int indColour;
+      if(*val){
+        indColour = boeingAcntColour;
+      } else {
+        indColour = boeingOffColour;
+      }
+      disp.fillRoundRect(x,y,50,31,3,boeingBtnColour);
+      disp.fillRoundRect(x+10,y+10,30,10,1,indColour);
+      disp.setTextDatum(7);disp.setTextColor(boeingAcntColour);
+      disp.drawString(label,x+25,y-5,2);
+    }
+
+    bgMcp777PbM::bgMcp777PbM(int _x, int _y, int *_val, const char* _label){
+      x = _x;
+      y = _y;
+      val = _val;
+      label = _label;
+    }
+
+    void bgMcp777PbM::init(){
+      draw();
+    }
+
+    void bgMcp777PbM::run(){
+      if(valOld != *val){
+        draw();
+        valOld = *val;
+      }
+    }
+
+    void bgMcp777PbM::draw(){
+      int indColour;
+      if(*val){
+        indColour = boeingAcntColour;
+      } else {
+        indColour = boeingOffColour;
+      }
+      disp.fillRoundRect(x,y,54,50,3,boeingBtnColour);
+      disp.fillRoundRect(x+8,y+30,37,10,1,indColour);
+      disp.setTextDatum(1);disp.setTextColor(boeingAcntColour);
+      disp.drawString(label,x+27,y+5,2);
+    }
+
+  bgOhPbM::bgOhPbM(int _x, int _y, int *_val, int *_warnVal, const char* _label, const char** _labels, const char* _warnLabel, int _warnType){
     x = _x;
     y = _y;
     val = _val;
     warnVal = _warnVal;
+    label = _label;
     labels = _labels;
     warnLabel = _warnLabel;
     warnType = _warnType;
@@ -865,36 +1234,49 @@ void abPbM::draw(){
 
   void bgOhPbM::init(){
     valOld = *val;
-    draw();
-    if(warnVal != NULL && warnLabel != NULL){
-      warnValOld = *warnVal;
-      drawWarn();
+    if(val != NULL){
+      safe = true;
+      draw();
+      if(warnVal != NULL && warnLabel != NULL){
+        warnValOld = *warnVal;
+        drawWarn();
+      }
+    } else {
+      safe = false;
     }
+    drawLabel();
   }
   
   void bgOhPbM::run(){
-    if(valOld != *val){
-      draw();
-      valOld = *val;
-    }
-    if(warnVal != NULL && warnLabel != NULL){
-      if(warnValOld != *warnVal){
-        drawWarn();
-        warnValOld = *warnVal;
+    if(safe){
+      if(valOld != *val){
+        draw();
+        valOld = *val;
+      }
+      if(warnVal != NULL && warnLabel != NULL){
+        if(warnValOld != *warnVal){
+          drawWarn();
+          warnValOld = *warnVal;
+        }
       }
     }
   }
   
   void bgOhPbM::draw(){
-    disp.drawRoundRect(x-2,y-2,34,39,6,OL_GREY);
-    disp.fillRoundRect(x,y,30,35,4,BUTTON_GREY);
-    if(warnVal == NULL){
-      disp.drawLine(x+5,y+24,x+23,y+24,OL_GREY);
-      disp.drawLine(x+5,y+25,x+23,y+25,OL_GREY);
+    disp.drawRoundRect(x-2,y-2,34,39,6,boeingAcntColour);
+    disp.fillRoundRect(x,y,30,35,4,boeingBtnColour);
+    if(warnVal == NULL && acType == ac787){
+      disp.drawLine(x+5,y+26,x+23,y+26,boeingAcntColour);
+      disp.drawLine(x+5,y+27,x+23,y+27,boeingAcntColour);
     }
     disp.setTextDatum(1);disp.setFreeFont(A1);
-    disp.setTextColor(BUTTON_GREY);disp.drawString(labels[valOld],x+14,y+7);
-    disp.setTextColor(TFT_WHITE);disp.drawString(labels[*val],x+14,y+7);
+    disp.setTextColor(boeingBtnColour);disp.drawString(labels[valOld],x+14,y+9);
+    disp.setTextColor(boeingAcntColour);disp.drawString(labels[*val],x+14,y+9);
+    if(acType == ac747 && *val == 1){
+      disp.drawCircle(x+14,y+12,9,boeingAcntColour);
+    } else {
+      disp.drawCircle(x+14,y+12,9,boeingBtnColour);
+    }
   }
 
   void bgOhPbM::drawWarn(){
@@ -902,12 +1284,17 @@ void abPbM::draw(){
     if(warnType == 0){
       colour = TFT_ORANGE;
     } else {
-      colour = TFT_WHITE;
+      colour = boeingAcntColour;
     }
-    disp.setTextColor(BUTTON_GREY);
-    disp.drawString(warnLabel[warnValOld],x+14,y+21);
+    disp.setTextColor(boeingBtnColour);
+    disp.drawString(warnLabel,x+14,y+21);
     disp.setTextColor(TFT_ORANGE);
-    disp.drawString(warnLabel[*warnVal],x+14,y+21);
+    disp.drawString(warnLabel,x+14,y+21);
+  }
+
+  void bgOhPbM::drawLabel(){
+    disp.setTextColor(TFT_WHITE);disp.setTextDatum(1);
+    disp.drawString(label,x+14,y-22,2);
   }
 
   /*void abPbS(int _x, int _y, const char* _label, int *_a){
@@ -1434,6 +1821,251 @@ void abPbM::draw(){
     }
   }
   
+  rSwMW::rSwMW(int _x, int _y, int _options, int *_val, int *_val2, int *_values, const char *_label, const char **_label2, int *_colours, int *_colours2, bool _bracket){
+    x = _x;
+    y = _y;
+    options = _options;
+    val = _val;
+    if(_val2 != NULL){
+      val2Active = true;
+      val2 = _val;
+      colours2 = _colours2;
+    }
+    values = _values;
+    label = _label;
+    label2 = _label2;
+    colours = _colours;
+    bracket = _bracket;
+  }
+
+  rSwMW::rSwMW(int _x, int _y, int _options, int *_val, int *_values, const char *_label, const char **_label2, int *_colours, bool _bracket){
+    x = _x;
+    y = _y;
+    options = _options;
+    val = _val;
+    values = _values;
+    label = _label;
+    label2 = _label2;
+    colours = _colours;
+    bracket = _bracket;
+    val2 = NULL;
+    colours2 = NULL;
+  }
+  
+  rSwMW::rSwMW(){
+  }
+
+  void rSwMW::init(){
+    disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
+    disp.drawRect(x,y,20,40,TFT_WHITE);
+    disp.drawString(label,x+10,y+60,2); //label
+    disp.setTextDatum(6);disp.setFreeFont(A1);
+    disp.drawString(label2[1],x+22,y+10); //option 1
+    disp.drawString(label2[0],x+22,y+40); //option 2
+    if(options == 3){
+      disp.drawString(label2[2],x+22,y+25); //option 2
+    }
+    if(bracket == true){
+      drawTouchBracket(x-10,y-10,60,80,15); //bracket if needed
+    }
+    if(val2 != NULL){
+      val2Active = true;
+    } else {
+      val2Active = false;
+    }
+    draw();
+  }
+
+  void rSwMW::initSeparate(int _x, int _y, int _options, int *_val, int *_val2, int *_values, const char *_label, const char **_label2, int *_colours, int *_colours2, bool _bracket){
+    x = _x;
+    y = _y;
+    options = _options;
+    val = _val;
+    values = _values;
+    label = _label;
+    label2 = _label2;
+    colours = _colours;
+    val2 = _val2;
+    colours2 = _colours2;
+    bracket = _bracket;
+    disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
+    disp.drawRect(x,y,20,40,TFT_WHITE);
+    disp.drawString(label,x+10,y+60,2); //label
+    disp.setTextDatum(6);disp.setFreeFont(A1);
+    disp.drawString(label2[1],x+22,y+10); //option 1
+    disp.drawString(label2[0],x+22,y+40); //option 2
+    if(options == 3){
+      disp.drawString(label2[2],x+22,y+25); //option 2
+    }
+    if(bracket == true){
+      drawTouchBracket(x-10,y-10,60,80,15); //bracket if needed
+    }
+    if(val2 != NULL){
+      val2Active = true;
+    } else {
+      val2Active = false;
+    }
+    draw();
+  }
+
+  void rSwMW::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
+    }
+    if(val2Old != *val2){
+      draw();
+      val2Old = *val2;
+    }
+  }
+
+  void rSwMW::draw(){disp.setTextDatum(3);disp.setTextColor(TFT_WHITE);
+    int *drawColours;
+    if(val2 != NULL){
+      if(*val2 == 1){
+        drawColours = colours2;
+      } else {
+        drawColours = colours;
+      }
+    } else {
+        drawColours = colours;
+    }
+    if(*val == values[0]){
+        disp.fillRect(x+2,y+2,16,4,drawColours[0]);
+        if(options == 3){
+          disp.fillRect(x+2,y+18,16,4,drawColours[0]);
+        }
+        disp.fillRect(x+2,y+34,16,4,drawColours[1]);
+    }
+    if(*val == values[1]){
+        disp.fillRect(x+2,y+2,16,4,drawColours[2]);
+        if(options == 3){
+          disp.fillRect(x+2,y+18,16,4,drawColours[0]);
+        }
+        disp.fillRect(x+2,y+34,16,4,drawColours[0]);
+    }
+    if(*val == values[2]){
+        disp.fillRect(x+2,y+2,16,4,drawColours[0]);
+        if(options == 3){
+          disp.fillRect(x+2,y+18,16,4,colours[3]);
+        }
+        disp.fillRect(x+2,y+34,16,4,drawColours[0]);
+    }
+  }
+
+  rSwMN::rSwMN(int _x, int _y, int _options, int *_val, int *_val2, int *_values, const char *_label, const char **_label2, int *_colours, int *_colours2){
+    x = _x;
+    y = _y;
+    options = _options;
+    val = _val;
+    if(_val2 != NULL){
+      val2Active = true;
+      val2 = _val;
+      colours2 = _colours2;
+    }
+    values = _values;
+    label = _label;
+    label2 = _label2;
+    colours = _colours;
+  }
+
+  rSwMN::rSwMN(int _x, int _y, int _options, int *_val, int *_values, const char *_label, const char **_label2, int *_colours){
+    x = _x;
+    y = _y;
+    options = _options;
+    val = _val;
+    values = _values;
+    label = _label;
+    label2 = _label2;
+    colours = _colours;
+    val2 = NULL;
+    colours2 = NULL;
+  }
+
+  rSwMN::rSwMN(){
+  }
+  
+  void rSwMN::init(){
+    disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
+    disp.drawRect(x,y,12,40,TFT_WHITE);
+    disp.drawString(label,x+6,y+63,2); //label
+    disp.setTextDatum(6);disp.setFreeFont(A1);
+    disp.drawString(label2[1],x+16,y+10); //option 1
+    disp.drawString(label2[0],x+16,y+40); //option 2
+    if(options == 3){
+      disp.drawString(label2[2],x+16,y+25); //option 2
+    }
+    draw();
+  }
+
+  void rSwMN::initSeparate(int _x, int _y, int _options, int *_val, int *_val2, int *_values, const char *_label, const char **_label2, int *_colours, int *_colours2){
+    x = _x;
+    y = _y;
+    options = _options;
+    val = _val;
+    values = _values;
+    label = _label;
+    label2 = _label2;
+    colours = _colours;
+    val2 = _val2;
+    colours2 = _colours2;
+    disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
+    disp.drawRect(x,y,12,40,TFT_WHITE);
+    disp.drawString(label,x+6,y+63,2); //label
+    disp.setTextDatum(6);disp.setFreeFont(A1);
+    disp.drawString(label2[1],x+16,y+10); //option 1
+    disp.drawString(label2[0],x+16,y+40); //option 2
+    if(options == 3){
+      disp.drawString(label2[2],x+16,y+25); //option 2
+    }
+    draw();
+  }
+
+  void rSwMN::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
+    }
+    if(val2Old != *val2){
+      draw();
+      val2Old = *val2;
+    }
+  }
+
+  void rSwMN::draw(){disp.setTextDatum(3);disp.setTextColor(TFT_WHITE);
+    int *drawColours;
+    if(val2 != NULL){
+      if(*val2 == 1){
+        drawColours = colours2;
+      } else {
+        drawColours = colours;
+      }
+    } else {
+        drawColours = colours;
+    }
+    if(*val == values[0]){
+        disp.fillRect(x+1,y+1,10,4,drawColours[0]);
+        if(options == 3){
+          disp.fillRect(x+1,y+18,10,4,drawColours[0]);
+        }
+        disp.fillRect(x+1,y+35,10,4,drawColours[1]);
+    }
+    if(*val == values[1]){
+        disp.fillRect(x+1,y+1,10,4,drawColours[2]);
+        if(options == 3){
+          disp.fillRect(x+1,y+18,10,4,drawColours[0]);
+        }
+        disp.fillRect(x+1,y+35,10,4,drawColours[0]);
+    }
+    if(*val == values[2]){
+        disp.fillRect(x+1,y+1,10,4,drawColours[0]);
+        if(options == 3){
+          disp.fillRect(x+1,y+18,10,4,drawColours[3]);
+        }
+        disp.fillRect(x+1,y+35,10,4,drawColours[0]);
+    }
+  }
+  
   void rSwMNInit(int x, int y, const char **label, const char **label2){
     disp.setTextDatum(7);disp.setTextColor(TFT_WHITE);
     disp.drawRect(x,y,12,40,TFT_WHITE);
@@ -1474,31 +2106,23 @@ void abPbM::draw(){
     x = _x;
     y = _y;
     ignit = _ignit;
-    eng = _eng; 
+    eng = _eng;
     rng = _rng;
-    engIgnitRot.updateCoor(x+50,y+15);
   }
 
   void abEngIgnit::initD(){ 
-    //non updating void abEngIgnit::initD(int *_ignit, int _eng[4], int *_rng); //red boot loop (int *_ignit, int *_eng[4], int *_rng); (2) (int *_ignit, int _eng[4], int *_rng){ 
-    //red boot loop eng = *_eng; (2)eng = _eng;
     const char* labelsEmpty[3] = {"","",""};
-    rSwMWInit(x,y,&engNum[0],labelsEmpty,false);
-    rSwMWInit(x+80,y,&engNum[1],valveLabels,false);
-    engIgnitRot.init(ignit,swAngles,swLabel,false);
-    drawD(0);
-    drawD(1);
+    //engIgnitRot.init(ignit,swAngles,swLabel,false);
+    engIgnitRot2.init(x+51,y+23,ignit,"",values012,swAngles,swLabel,false);
+    dualEng1.initSeparate(x,y,2,eng[0],rng[0],engValues,engNum[0],nullLabels,colours,rngColour,false);
+    dualEng2.initSeparate(x+80,y,2,eng[1],rng[1],engValues,engNum[1],nullLabels,colours,rngColour,false);
   }
   
   void abEngIgnit::runD(){
-    engIgnitRot.run();
-    for(int i = 0; i < 2; i++){
-      if(engOld[i] != *eng[i] || rngOld[i] != *rng[i]){
-        drawD(i);
-        engOld[i] = *eng[i];
-        rngOld[i] = *rng[i];
-      }
-    }
+    //engIgnitRot.run();
+    engIgnitRot2.run();
+    dualEng1.run();
+    dualEng1.run();
   }
   
   void abEngIgnit::drawD(int draw){
@@ -1512,24 +2136,29 @@ void abPbM::draw(){
 
   void abEngIgnit::initQ(){
     const char* labelsEmpty[3] = {"","",""};
-    engIgnitRot.init(ignit,swAngles,swLabel,false);
+    //engIgnitRot.init(ignit,swAngles,swLabel,false);
+    engIgnitRot2.init(x+51,y+23,ignit,"",values012,swAngles,swLabel,false);
     int xVal[] = {0,16,75,91};
-    for(int i = 0; i < 4; i++){
-      rSwMNInit(x+xVal[i],y,&engNum[i],labelsEmpty);
-      drawQ(i);
-    }
-    rSwMNInit(x+91,y,&engNum[3],valveLabels);
+    quadEng1.initSeparate(x+xVal[0],y,2,eng[0],rng[0],engValues,engNum[0],nullLabels,colours,rngColour);
+    quadEng2.initSeparate(x+xVal[1],y,2,eng[1],rng[1],engValues,engNum[1],nullLabels,colours,rngColour);
+    quadEng3.initSeparate(x+xVal[2],y,2,eng[2],rng[2],engValues,engNum[2],nullLabels,colours,rngColour);
+    quadEng4.initSeparate(x+xVal[3],y,2,eng[3],rng[3],engValues,engNum[3],nullLabels,colours,rngColour);
   }
 
   void abEngIgnit::runQ(){
-    engIgnitRot.run();
-    for(int i = 0; i < 4; i++){
+    //engIgnitRot.run();
+    engIgnitRot2.run();
+    /*for(int i = 0; i < 4; i++){
       if(engOld[i] != *eng[i] || rngOld[i] != *rng[i]){
         drawQ(i);
         engOld[i] = *eng[i];
         rngOld[i] = *rng[i];
       }
-    }
+    }*/
+    quadEng1.run();
+    quadEng2.run();
+    quadEng3.run();
+    quadEng4.run();
   }
 
   void abEngIgnit::drawQ(int draw){
@@ -1611,20 +2240,179 @@ void abPbM::draw(){
     }
   }
 
-  /*class rndBtnL{
+  /*class rndBtnLM{ //round button mode-change, large
       public:
-        rndBtnL(int _x, int _y, bool _onoff, int _offColour, int _onColour, int _values[]);
-        void init(int *value);
+        rndBtnLM();
+        void init();
         void run();
         void draw();
       private:
-        int x;
-        int y;
-        bool onoff;
-        int onColour;
-        int offColour;
-        int *values;
+        int x,y,*val,
     };*/
+    
+  rndBtnL::rndBtnL(int x,int y,int *val,const char* label,bool bracket){ //changes mode eg. spd/mach
+    this->x = x;
+    this->y = y;
+    this->val = val;
+    this->label = label;
+    this->bracket = bracket;
+  }
+
+  void rndBtnL::init(){
+    if(bracket == true){
+      drawTouchBracket(x-35,y-23,70,70,20);
+    }
+    disp.setTextDatum(7);disp.setFreeFont(FF17);
+    disp.setTextColor(obAccentColour);disp.drawString(label,x,y+38); 
+    draw();
+    disp.fillCircle(x,y,10,obButtonColour);
+  }
+
+  void rndBtnL::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
+    }
+  }
+  
+  void rndBtnL::draw(){
+    switch(*val){
+      case 0:
+        disp.drawCircle(x,y,10,obButtonColour);
+      break;
+      case 1:
+        disp.drawCircle(x,y,13,TFT_GREEN);
+      break;
+      default:
+        disp.drawCircle(x,y,13,TFT_RED);
+      break;
+    }
+  }
+
+  rndBtnLM::rndBtnLM(int x,int y,int *val,const char** label,int *colours,bool bracket){ //changes mode eg. spd/mach
+    this->x = x;
+    this->y = y;
+    this->val = val;
+    this->label = label;
+    this->colours = colours;
+    this->bracket = bracket;
+  }
+
+  void rndBtnLM::init(){
+    if(bracket == true){
+      drawTouchBracket(x-35,y-23,70,70,20);
+    }
+    draw();
+    disp.fillCircle(x,y,10,obButtonColour);
+  }
+
+  void rndBtnLM::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
+    }
+  }
+  
+  void rndBtnLM::draw(){
+    switch(*val){
+      case 0:
+        disp.setTextDatum(7);disp.setFreeFont(FF17);
+        disp.drawCircle(x,y,10,colours[0]);
+        disp.setTextColor(TFT_BLACK);disp.drawString(label[1],x,y+38); 
+        disp.setTextColor(obAccentColour);disp.drawString(label[0],x,y+38); 
+      break;
+      case 1:
+        disp.setTextDatum(7);disp.setFreeFont(FF17);
+        disp.drawCircle(x,y,13,colours[1]);
+        disp.setTextColor(TFT_BLACK);disp.drawString(label[0],x,y+38); 
+        disp.setTextColor(obAccentColour);disp.drawString(label[1],x,y+38);
+      break;
+      default:
+        disp.setTextDatum(7);disp.setFreeFont(FF17);
+        disp.drawCircle(x,y,13,TFT_RED);
+        disp.setTextColor(TFT_BLACK);disp.drawString("ERR",x,y+38); 
+        disp.setTextColor(TFT_RED);disp.drawString("ERR",x,y+38);
+      break;
+    }
+  }
+
+  rndBtnM::rndBtnM(int x,int y,int *val,const char* label){ //changes mode eg. spd/mach
+    this->x = x;
+    this->y = y;
+    this->val = val;
+    this->label = label;
+  }
+
+  void rndBtnM::init(){
+    disp.setTextDatum(7);
+    disp.setTextColor(obAccentColour);disp.drawString(label,x,y+33,2); 
+    draw();
+    disp.fillCircle(x,y,7,obButtonColour);
+  }
+
+  void rndBtnM::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
+    }
+  }
+  
+  void rndBtnM::draw(){
+    switch(*val){
+      case 0:
+        disp.drawCircle(x,y,9,obButtonColour);
+      break;
+      case 1:
+        disp.drawCircle(x,y,9,TFT_GREEN);
+      break;
+      default:
+        disp.drawCircle(x,y,9,TFT_RED);
+      break;
+    }
+  }
+
+  rndBtnMM::rndBtnMM(int x,int y,int *val,const char** label,int *colours){ //changes mode eg. spd/mach
+    this->x = x;
+    this->y = y;
+    this->val = val;
+    this->label = label;
+    this->colours = colours;
+  }
+
+  void rndBtnMM::init(){
+    draw();
+    disp.fillCircle(x,y,7,obButtonColour);
+  }
+
+  void rndBtnMM::run(){
+    if(valOld != *val){
+      draw();
+      valOld = *val;
+    }
+  }
+  
+  void rndBtnMM::draw(){
+    switch(*val){
+      case 0:
+        disp.setTextDatum(7);
+        disp.drawCircle(x,y,9,colours[0]);
+        disp.setTextColor(TFT_BLACK);disp.drawString(label[1],x,y+33,2); 
+        disp.setTextColor(obAccentColour);disp.drawString(label[0],x,y+33,2); 
+      break;
+      case 1:
+        disp.setTextDatum(7);
+        disp.drawCircle(x,y,9,colours[1]);
+        disp.setTextColor(TFT_BLACK);disp.drawString(label[0],x,y+33,2); 
+        disp.setTextColor(obAccentColour);disp.drawString(label[1],x,y+33,2);
+      break;
+      default:
+        disp.setTextDatum(7);
+        disp.drawCircle(x,y,9,TFT_RED);
+        disp.setTextColor(TFT_BLACK);disp.drawString("ERR",x,y+33,2); 
+        disp.setTextColor(TFT_RED);disp.drawString("ERR",x,y+33,2);
+      break;
+    }
+  }
 
 //ROUND MOM BUTTON
 
@@ -2056,6 +2844,482 @@ void abPbM::draw(){
       }
     }
     
+    abFcuVsA380::abFcuVsA380(int _x, int _y){
+      x = _x;
+      y = _y;
+    }
+
+    void abFcuVsA380::init(int *_vs, int *_mgd, int *_fpaOn, float *_fpa){
+      vs = _vs;
+      mgd = _mgd;
+      fpaOn = _fpaOn;
+      fpa = _fpa;
+      drawLabel();
+      drawVs();
+    }
+
+    void abFcuVsA380::run(){
+      if(fpaOld != *fpa){
+        drawLabel();
+        drawVs();
+        fpaOld = *fpa;
+      }
+      if(vsOld != *vs){
+        drawVs();
+        vsOld = *vs;
+      }
+      if(mgdOld != *mgd){
+        drawVs();
+        mgdOld = *mgd;
+      }
+      if(fpaOnOld != *fpaOn){
+        drawVs();
+        fpaOnOld = *fpaOn;
+      }
+    }
+
+    void abFcuVsA380::drawLabel(){
+      disp.setTextDatum(0);disp.setTextColor(COLOUR_GREY);disp.setFreeFont(FF17);
+      switch(*fpaOn){
+        case 0:
+          disp.drawString("FPA",x+54,y+24);
+          disp.setTextColor(TFT_ORANGE);disp.drawString("V/S",x+19,y+24);
+        break;
+        case 1:
+          disp.drawString("V/S",x+19,y+24);
+          disp.setTextColor(TFT_ORANGE);disp.drawString("FPA",x+54,y+24);
+        break;
+        default:
+          disp.drawString("ERR",x+19,y+24);
+          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+54,y+24);
+        break;
+      }
+    }
+
+    void abFcuVsA380::drawVs(){
+      disp.setTextDatum(0);disp.setFreeFont(SS2);
+      String fcuVsDisp;
+      String fcuVsDispOld;
+      disp.setTextColor(TFT_BLACK);
+      if(!fpaOnOld){
+        if(mgdOld == 1){
+          fcuVsDispOld = "-----";
+        } else {
+          if(vsOld == 0){
+            fcuVsDispOld = "+00oo"; //fcu display 00 then 00oo
+          } else {
+          if(vsOld < 0){ //VS negative value
+            if(vsOld < -9){
+              fcuVsDispOld = "-" + String(vsOld-vsOld*2) + "oo";
+            } else {
+              fcuVsDispOld = "-0" + String(vsOld-vsOld*2) + "oo";
+            }
+          } else { //VS positive value
+            if(vsOld > 10){
+              fcuVsDispOld = "+" + String(vsOld) + "oo";
+            } else {
+              fcuVsDispOld = "+0" + String(vsOld) + "oo";
+            }
+            }
+          }
+        }
+        disp.drawString(fcuVsDispOld,x+19,y+45);
+      } else {
+        if(mgdOld == 1){
+          disp.drawString("----",x+19,y+45);
+          } else {
+          if(fpaOld < 0){
+            disp.drawString("-",x+19,y+45);
+          } else {
+            disp.drawString("+",x+19,y+45);
+          }
+          disp.drawFloat(fpaOld,1,x+45,y+45);
+        }
+      }
+      disp.setTextColor(TFT_ORANGE);
+      if(!*fpaOn){
+        if(*mgd == 1){
+          fcuVsDisp = "----"; //managed dashes
+          } else {
+          if(*vs == 0){
+            fcuVsDisp = "+00oo"; //fcu display 00 then 00oo
+          } else {
+          if(*vs < 0){ //VS negative value
+            if(*vs < -10){
+              fcuVsDisp = "-" + String(*vs-*vs*2) + "oo";
+            } else {
+              fcuVsDisp = "-0" + String(*vs-*vs*2) + "oo";
+            }
+          } else { //VS positive value
+            if(*vs > 9){
+              fcuVsDisp = "+" + String(*vs) + "oo";
+            } else {
+              fcuVsDisp = "+0" + String(*vs) + "oo";
+            }
+            }
+          }
+        }
+        disp.drawString(fcuVsDisp,x+19,y+45);
+      } else {
+        if(*mgd == 1){
+          disp.drawString("----",x+19,y+45);
+          } else {
+          if(*fpa < 0){
+            disp.drawString("-",x+19,y+45);
+          } else {
+            disp.drawString("+",x+19,y+45);
+          }
+          disp.drawFloat(*fpa,1,x+45,y+45);
+        }
+      }
+    }
+
+    bgMcpSpd::bgMcpSpd(int _x, int _y, float *_spdMach, int *_unit, int *_mgd){
+      x = _x;
+      y = _y;
+      spdMach = _spdMach;
+      unit = _unit;
+      mgd = _mgd;
+    }
+
+    void bgMcpSpd::init(){
+      if(spdMach != NULL && unit != NULL && mgd != NULL){
+        drawVal();
+        drawLabel();
+      }
+    }
+
+    void bgMcpSpd::run(){
+      if(mgdOld != *mgd || unitOld != *unit){
+        drawLabel();
+        if(mgdOld != *mgd){
+          drawVal();
+          Serial.println("mgd");
+        }
+        if(unitOld != *unit){
+          drawVal();
+          Serial.println("unit");
+        }
+        mgdOld = *mgd;
+        unitOld = *unit;
+      }
+      if(spdMachOld != *spdMach){
+        drawVal();
+        Serial.println("spdmach");
+        spdMachOld = *spdMach;
+      }
+    }
+
+    void bgMcpSpd::drawVal(){
+      disp.setFreeFont(SS2);disp.setTextDatum(0);
+      disp.setTextColor(TFT_BLACK);
+      if(unitOld == 0){
+        disp.drawNumber(spdMachOld,x+23,y+44);
+      } else {
+        disp.drawFloat(spdMachOld,2,x+23,y+44);
+      }
+      disp.setTextColor(boeingLtColour);
+      if(*unit == 0){
+        disp.drawNumber(*spdMach,x+23,y+44);
+      } else {
+        disp.drawFloat(*spdMach,2,x+23,y+44);
+      } 
+      /*if(*mgd == 0){
+        if(*unit == 0){
+          disp.drawString("---",x+23,y+44);
+        } else {
+          disp.drawString("-.--",x+23,y+44);
+        }
+      } else {
+        if(*unit == 0){
+            disp.drawNumber(*spdMach,x+23,y+44);
+          } else {
+            disp.drawFloat(*spdMach,2,x+23,y+44);
+          }
+      }*/
+    }
+
+    void bgMcpSpd::drawLabel(){
+      disp.setTextDatum(0);disp.setTextColor(TFT_BLACK); disp.setFreeFont(FF17);disp.setTextSize(1);
+        switch(*unit){
+          case 0:
+            disp.drawString("MACH",x+19,y+24);
+            disp.setTextColor(boeingLtColour);disp.drawString("IAS",x+19,y+24);
+          break;
+          case 1:
+            disp.drawString("IAS",x+19,y+24);
+            disp.setTextColor(boeingLtColour);disp.drawString("MACH",x+19,y+24);
+          break;
+          default:
+            disp.drawString("ERR",x+19,y+24);
+            disp.setTextColor(TFT_RED);disp.drawString("ERR",x+19,y+24);
+          break;
+        }
+    }
+
+    bgMcpHdg::bgMcpHdg(int _x, int _y, int *_hdg, int *_trk){
+      x = _x;
+      y = _y;
+      hdg = _hdg;
+      trk = _trk;
+    }
+
+    void bgMcpHdg::init(){
+      drawLabel();
+      drawVal();
+    }
+
+    void bgMcpHdg::run(){
+      if(trkOld != *trk){
+        drawLabel();
+        trkOld = *trk;
+      }
+      if(hdgOld != *hdg){
+        drawVal();
+        hdgOld = *hdg;
+      }
+    }
+
+    void bgMcpHdg::drawLabel(){
+      disp.setFreeFont(FF17);disp.setTextDatum(0);
+      switch(*trk){
+        case 0:
+          disp.setTextColor(TFT_BLACK);disp.drawString("TRK",x+20,y+25);
+          disp.setTextColor(boeingAcntColour);disp.drawString("HDG",x+20,y+25);
+        break;
+        case 1:
+          disp.setTextColor(boeingAcntColour);disp.drawString("TRK",x+20,y+25);
+          disp.setTextColor(TFT_BLACK);disp.drawString("HDG",x+20,y+25);
+        break;
+        default:
+          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+63,y+25);
+          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+20,y+25);
+        break;
+      }
+    }
+
+    void bgMcpHdg::drawVal(){
+      disp.setTextDatum(0);
+      String fcuHdgDisp;
+      if(*hdg < 10){
+        fcuHdgDisp = "00" + String(*hdg);
+      } else {
+        if(*hdg < 100){
+          fcuHdgDisp = "0" + String(*hdg);
+        } else {
+          fcuHdgDisp = String(*hdg);
+        }
+      }
+      String fcuHdgDispOld;
+      if(hdgOld < 10){
+        fcuHdgDispOld = "00" + String(hdgOld);
+      } else {
+        if(hdgOld < 100){
+          fcuHdgDispOld = "0" + String(hdgOld);
+        } else {
+          fcuHdgDispOld = String(hdgOld);
+        }
+      }
+      disp.setFreeFont(SS2);
+      disp.setTextColor(TFT_BLACK);disp.drawString(fcuHdgDispOld,x+23,y+44);
+      disp.setTextColor(boeingAcntColour);disp.drawString(fcuHdgDisp,x+23,y+44);
+    }
+    
+    bgMcpAlt::bgMcpAlt(int _x, int _y, int *_alt, int *_inc){
+      x = _x;
+      y = _y;
+      alt = _alt;
+      inc = _inc;
+    }
+
+    void bgMcpAlt::init(){
+      disp.setTextColor(boeingAcntColour); disp.setFreeFont(FF17);disp.setTextDatum(6);
+      disp.drawString("ALT",x+19,y+44);
+      drawAltVal();
+      drawInc();
+    }
+
+    void bgMcpAlt::run(){
+      if(altOld != *alt){
+        drawAltVal();
+        altOld = *alt;
+      }
+      if(incOld != *inc){
+        drawInc();
+        incOld = *inc;
+      }
+    }
+
+    void bgMcpAlt::drawAltVal(){
+      String fcuAltDisp;
+      String fcuAltDispOld;
+      if(*alt > 9999){
+        fcuAltDisp = String(*alt);
+      } else {
+        if(*alt > 999){
+          fcuAltDisp = "0" + String(*alt);
+        } else {
+          fcuAltDisp = "00" + String(*alt);
+        }
+      }
+      if(altOld > 9999){
+        fcuAltDispOld = String(altOld);
+      } else {
+        if(altOld > 999){
+          fcuAltDispOld = "0" + String(altOld);
+        } else {
+          fcuAltDispOld = "00" + String(altOld);
+        }
+      }
+      disp.setFreeFont(SS2);disp.setTextDatum(0);
+      disp.setTextColor(TFT_BLACK);disp.drawString(fcuAltDispOld,x+20,y+45);
+      disp.setTextColor(boeingAcntColour);disp.drawString(fcuAltDisp,x+20,y+45);
+    }
+
+    void bgMcpAlt::drawInc(){
+      disp.setTextDatum(0);
+      switch(*inc){
+        case 100:
+          disp.drawRect(x+19,y+86,29,18,boeingAcntColour);//100
+          disp.drawRect(x+54,y+86,39,18,COLOUR_GREY);//1000
+          disp.setTextColor(boeingAcntColour);disp.drawString("100",x+21,y+87,2);
+          disp.setTextColor(COLOUR_GREY);disp.drawString("1000",x+57,y+87,2);
+        break;
+        case 1000:
+          disp.drawRect(x+19,y+86,29,18,COLOUR_GREY);//100
+          disp.drawRect(x+54,y+86,39,18,boeingAcntColour);//1000
+          disp.setTextColor(COLOUR_GREY);disp.drawString("100",x+21,y+87,2);
+          disp.setTextColor(boeingAcntColour);disp.drawString("1000",x+57,y+87,2);
+        break;
+        default:
+          disp.drawRect(x+19,y+86,29,18,TFT_RED);//100
+          disp.drawRect(x+54,y+86,39,18,TFT_RED);//1000
+          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+21,y+87,2);
+          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+57,y+87,2);
+        break;
+      }
+    }
+    
+    bgMcpVs::bgMcpVs(int _x, int _y,int *_vs, int *_mgd, int *_fpaOn, float *_fpa){
+      x = _x;
+      y = _y;
+      vs = _vs;
+      mgd = _mgd;
+      fpaOn = _fpaOn;
+      fpa = _fpa;
+    }
+
+    void bgMcpVs::init(){
+      fpaOld = *fpa;
+      vsOld = *vs;
+      mgdOld = *mgd;
+      fpaOnOld = *fpaOn;
+      drawLabel();
+      drawVs();
+    }
+
+    void bgMcpVs::run(){
+      if(fpaOld != *fpa){
+        drawLabel();
+        drawVs();
+        fpaOld = *fpa;
+      }
+      if(vsOld != *vs){
+        drawVs();
+        vsOld = *vs;
+      }
+      if(mgdOld != *mgd){
+        drawVs();
+        mgdOld = *mgd;
+      }
+      if(fpaOnOld != *fpaOn){
+        drawVs();
+        fpaOnOld = *fpaOn;
+      }
+    }
+
+    void bgMcpVs::drawLabel(){
+      disp.setTextDatum(0);disp.setTextColor(COLOUR_GREY);disp.setFreeFont(FF17);
+      switch(*fpaOn){
+        case 0:
+          disp.drawString("FPA",x+19,y+24);
+          disp.setTextColor(boeingAcntColour);disp.drawString("V/S",x+19,y+24);
+        break;
+        case 1:
+          disp.drawString("V/S",x+19,y+24);
+          disp.setTextColor(boeingAcntColour);disp.drawString("FPA",x+19,y+24);
+        break;
+        default:
+          disp.drawString("ERR",x+19,y+24);
+          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+19,y+24);
+        break;
+      }
+    }
+
+    void bgMcpVs::drawVs(){
+      disp.setTextDatum(2);disp.setFreeFont(SS2);
+      String fcuVsDisp;
+      String fcuVsDispOld;
+      disp.setTextColor(TFT_BLACK);
+      if(fpaOnOld == 0){
+        if(mgdOld == 1){
+          fcuVsDispOld = "";
+        } else {
+          if(vsOld == 0){
+            fcuVsDispOld = "0000"; //fcu display 00 then 00oo
+          } else {
+            if(vsOld > 0){ //VS negative value
+                fcuVsDispOld = "+" + String(vsOld);
+            } else {
+              fcuVsDispOld = vsOld;
+            }
+          }
+        }
+        disp.drawString(fcuVsDispOld,x+114,y+45);
+      } else {
+        if(mgdOld == 1){
+          disp.drawString("",x+114,y+45);
+          } else {
+          if(fpaOld > 0){
+            String fcuTemp = String(fpaOld);
+            fcuVsDispOld = "+" + fcuTemp.substring(0,3);
+          } else {
+            fcuVsDispOld = String(fpaOld);
+          }
+          disp.drawString(fcuVsDispOld,x+114,y+45);
+        }
+      }
+      disp.setTextColor(boeingAcntColour);
+      if(*fpaOn == 0){
+        if(*mgd == 1){
+          fcuVsDisp = "";
+        } else {
+          if(*vs == 0){
+            fcuVsDisp = "0000"; //fcu display 00 then 00oo
+          } else {
+            if(*vs > 0){ //VS negative value
+              fcuVsDisp = "+" + String(*vs);
+            } else {
+              fcuVsDisp = *vs;
+            }
+          }
+        }
+        disp.drawString(fcuVsDisp,x+114,y+45);
+      } else {
+        if(*mgd == 1){
+          disp.drawString("",x+114,y+45);
+          } else {
+          if(*fpa > 0){
+            String fcuTemp = String(*fpa);
+            fcuVsDisp = "+" + fcuTemp.substring(0,3);
+          } else {
+            fcuVsDisp = String(*fpa);
+          }
+          disp.drawString(fcuVsDisp,x+114,y+45);
+        }
+      }
+    }
+
     abFmaModes::abFmaModes(int _x, int _y){
       x = _x;
       y = _y;
@@ -3242,136 +4506,6 @@ void abPbM::draw(){
       disp.setTextColor(TFT_ORANGE);disp.drawString(fcuVsDisp,_x+19,_y+45);
     }
 
-    abFcuVsA380::abFcuVsA380(int _x, int _y){
-      x = _x;
-      y = _y;
-    }
-
-    void abFcuVsA380::init(int *_vs, int *_mgd, int *_fpaOn, float *_fpa){
-      vs = _vs;
-      mgd = _mgd;
-      fpaOn = _fpaOn;
-      fpa = _fpa;
-      drawLabel();
-      drawVs();
-    }
-
-    void abFcuVsA380::run(){
-      if(fpaOld != *fpa){
-        drawLabel();
-        drawVs();
-        fpaOld = *fpa;
-      }
-      if(vsOld != *vs){
-        drawVs();
-        vsOld = *vs;
-      }
-      if(mgdOld != *mgd){
-        drawVs();
-        mgdOld = *mgd;
-      }
-      if(fpaOnOld != *fpaOn){
-        drawVs();
-        fpaOnOld = *fpaOn;
-      }
-    }
-
-    void abFcuVsA380::drawLabel(){
-      disp.setTextDatum(0);disp.setTextColor(COLOUR_GREY);disp.setFreeFont(FF17);
-      switch(*fpaOn){
-        case 0:
-          disp.drawString("FPA",x+54,y+24);
-          disp.setTextColor(TFT_ORANGE);disp.drawString("V/S",x+19,y+24);
-        break;
-        case 1:
-          disp.drawString("V/S",x+19,y+24);
-          disp.setTextColor(TFT_ORANGE);disp.drawString("FPA",x+54,y+24);
-        break;
-        default:
-          disp.drawString("ERR",x+19,y+24);
-          disp.setTextColor(TFT_RED);disp.drawString("ERR",x+54,y+24);
-        break;
-      }
-    }
-
-    void abFcuVsA380::drawVs(){
-      disp.setTextDatum(0);disp.setFreeFont(SS2);
-      String fcuVsDisp;
-      String fcuVsDispOld;
-      disp.setTextColor(TFT_BLACK);
-      if(!fpaOnOld){
-        if(mgdOld == 1){
-          fcuVsDispOld = "-----";
-        } else {
-          if(vsOld == 0){
-            fcuVsDispOld = "+00oo"; //fcu display 00 then 00oo
-          } else {
-          if(vsOld < 0){ //VS negative value
-            if(vsOld < -9){
-              fcuVsDispOld = "-" + String(vsOld-vsOld*2) + "oo";
-            } else {
-              fcuVsDispOld = "-0" + String(vsOld-vsOld*2) + "oo";
-            }
-          } else { //VS positive value
-            if(vsOld > 10){
-              fcuVsDispOld = "+" + String(vsOld) + "oo";
-            } else {
-              fcuVsDispOld = "+0" + String(vsOld) + "oo";
-            }
-            }
-          }
-        }
-        disp.drawString(fcuVsDispOld,x+19,y+45);
-      } else {
-        if(mgdOld == 1){
-          disp.drawString("----",x+19,y+45);
-          } else {
-          if(fpaOld < 0){
-            disp.drawString("-",x+19,y+45);
-          } else {
-            disp.drawString("+",x+19,y+45);
-          }
-          disp.drawFloat(fpaOld,1,x+45,y+45);
-        }
-      }
-      disp.setTextColor(TFT_ORANGE);
-      if(!*fpaOn){
-        if(*mgd == 1){
-          fcuVsDisp = "----"; //managed dashes
-          } else {
-          if(*vs == 0){
-            fcuVsDisp = "+00oo"; //fcu display 00 then 00oo
-          } else {
-          if(*vs < 0){ //VS negative value
-            if(*vs < -10){
-              fcuVsDisp = "-" + String(*vs-*vs*2) + "oo";
-            } else {
-              fcuVsDisp = "-0" + String(*vs-*vs*2) + "oo";
-            }
-          } else { //VS positive value
-            if(*vs > 9){
-              fcuVsDisp = "+" + String(*vs) + "oo";
-            } else {
-              fcuVsDisp = "+0" + String(*vs) + "oo";
-            }
-            }
-          }
-        }
-        disp.drawString(fcuVsDisp,x+19,y+45);
-      } else {
-        if(*mgd == 1){
-          disp.drawString("----",x+19,y+45);
-          } else {
-          if(*fpa < 0){
-            disp.drawString("-",x+19,y+45);
-          } else {
-            disp.drawString("+",x+19,y+45);
-          }
-          disp.drawFloat(*fpa,1,x+45,y+45);
-        }
-      }
-    }
-
 //STATBAR STUFF
   void drawZuluTime(int x, int y, String *time, String *timeOld, int *timeMillis){
     disp.setTextDatum(0);
@@ -3699,6 +4833,74 @@ void abPbM::draw(){
     disp.drawString(labelOld,x+10,y-16);
     disp.setTextColor(TFT_ORANGE);
     disp.drawString(label,x+10,y-16);
+  }
+
+  radioPanelControls::radioPanelControls(int x, int y, int *vhfSel, int **call, int **active, int **volume){
+    this->x = x;
+    this->y = y;
+    this->vhfSel = vhfSel;
+    this->call = call;
+    this->active = active;
+    this->volume = volume;
+  }
+
+  void radioPanelControls::init(){
+    for(int i = 0; i < 2; i++){
+      vhf1Call.init(180,40,"VHF1",call[0]);
+      vhf2Call.init(225,40,"VHF2",call[1]);
+      vhf3Call.init(272,40,"VHF3",call[2]);
+      vhf1Vol.init(200,105,volume[0]);
+      vhf2Vol.init(245,105,volume[1]);
+      vhf3Vol.init(290,105,volume[2]);
+      if(acType != AIRCRAFT_B787){
+        drawActive(i);
+      }
+    }
+  }
+
+  void radioPanelControls::run(){
+    vhf1Call.run();
+    vhf2Call.run();
+    vhf3Call.run();
+    vhf1Vol.run();
+    vhf2Vol.run();
+    vhf3Vol.run();
+    if(acType != AIRCRAFT_B787){
+      indicatorGreen(200,80,active[0],&activeOld[0]);// VHF Volume on looping
+      indicatorGreen(245,80,active[10],&activeOld[1]);
+      indicatorGreen(290,80,active[2],&activeOld[2]);
+    }
+    if(vhfSelOld != *vhfSel){ //updating selection indicator bracket
+      switch(*vhfSel){
+        case 0:
+          disp.drawRect(222,35,46,90,TFT_BLACK);
+          disp.drawRect(269,35,46,90,TFT_BLACK);
+          drawTouchBracket(177,35,46,90,10);
+        break;
+        case 1:
+          disp.drawRect(177,35,46,90,TFT_BLACK);
+          disp.drawRect(269,35,46,90,TFT_BLACK);
+          drawTouchBracket(222,35,46,90,10);
+        break;
+        case 2:
+          disp.drawRect(177,35,46,90,TFT_BLACK);
+          disp.drawRect(222,35,46,90,TFT_BLACK);
+          drawTouchBracket(269,35,46,90,10);
+        break;
+      }
+      vhfSelOld = *vhfSel;
+    }
+  }
+
+  void radioPanelControls::drawActive(int vhf){
+    if(acType == AIRCRAFT_A320 || acType == AIRCRAFT_A330 || acType == AIRCRAFT_A350 || acType == AIRCRAFT_A380){
+      switch(vhf){
+
+      }
+    }
+    if(acType == AIRCRAFT_B747 || acType == AIRCRAFT_B777 || acType == AIRCRAFT_B787){
+
+    }
   }
 
   welcomeMsg::welcomeMsg(){

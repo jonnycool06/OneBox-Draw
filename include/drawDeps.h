@@ -7,9 +7,17 @@
 
 #define GFXFF 1
 
+//RGB565 FORMAT, FIND COLOUR PICKER ONLINE
 #define COLOUR_GREY 0x2925 
 #define BUTTON_GREY 0x0841
 #define OL_GREY 0xBDD7
+#define BG_777GREEN 0x0640
+#define BG_777BROWN 0x20e2
+#define BG_747ORANGE 0xd4c3
+
+extern int values012[];
+extern int values01[];
+
 #include "Font5x7FixedMono.h"
 #define A1 &Font5x7FixedMono
 #include "SevenSegmentRegular_28Nov2420pt7b.h"
@@ -24,5 +32,25 @@ extern TFT_eSprite switchSprite;
 extern TFT_eSprite switchSprite2;
 extern TFT_eSprite rotarySprite;
 extern TFT_eSprite rotarySpriteS;
+extern TFT_eSprite rotarySpriteL;
+extern TFT_eSprite rotarySpriteM;
+
+extern int boeingBtnColour;
+extern int boeingLtColour;
+extern int boeingAcntColour;
+extern int boeingOffColour;
+extern int obButtonColour;
+extern int obLightColour;
+extern int obAccentColour;
+extern int obOffColour;
+extern int acType;
+
+#define acA32NX 0
+#define acA330X 1
+#define acA380X 2
+#define acA350 3
+#define ac787 4
+#define ac777 5
+#define ac747 6
 
 #endif
